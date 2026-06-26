@@ -1,5 +1,5 @@
 WIP e-commerce web app, using a Node.js with Express backend + PostgreSQL database, with deployment through Docker.
-Not ready for use yet, but you can view all in progress code. Core e-eommerce functionality pending.
+Not ready for use yet, but you can view all in progress code. Core e-commerce functionality pending.
 
 Features:
  - Lightweight authentication microservice using Java Spring Boot/Security
