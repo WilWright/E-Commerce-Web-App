@@ -1,0 +1,90 @@
+name: ${APP_NAME}
+services:
+  reverse_proxy:
+    container_name: nginx
+    build:
+      context: ../..
+      dockerfile: deployment/docker/services/reverse_proxy/Dockerfile.prod
+    ports:
+      - 80:80
+      - 443:443
+    networks:
+      - backend
+    depends_on:
+      auth:
+        condition: service_started
+      web:
+        condition: service_started
+
+  auth:
+    container_name: auth
+    build:
+      context: ../..
+      dockerfile: deployment/docker/services/authentication/Dockerfile.prod
+    ports:
+      - ${AUTH_PORT}:8080
+    networks:
+      - backend
+    depends_on:
+      auth_db:
+        condition: service_healthy
+
+  auth_db:
+    container_name: postgres_auth_db
+    image: postgres:16-alpine
+    networks:
+      - backend
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME}
+      POSTGRES_USER: ${AUTH_DB_USER}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
+    volumes:
+    - postgres_auth_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "psql -h localhost -U ${AUTH_DB_USER} -d ${AUTH_DB_NAME} -c 'SELECT 1'"]
+      start_period: 10s
+      start_interval: 1s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  web:
+    container_name: ${APP_NAME}
+    build:
+      context: ../..
+      dockerfile: deployment/docker/services/web/Dockerfile.prod
+    ports:
+      - ${PORT}:3000
+    networks:
+    - frontend
+    - backend
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    container_name: postgres_db
+    image: postgres:16-alpine
+    networks:
+      - backend
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+    - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "psql -h localhost -U ${DB_USER} -d ${DB_NAME} -c 'SELECT 1'"]
+      start_period: 10s
+      start_interval: 1s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+  
+networks:
+  frontend:
+  backend:
+
+volumes:
+  postgres_data:
+  postgres_auth_data:

@@ -1,0 +1,25 @@
+{
+  "name": "website-test",
+  "version": "0.0.0",
+  "description": "",
+  "author": "Wil Wright",
+  "license": "ISC",
+  "type": "module",
+  "private": true,
+  "keywords": [],
+  "workspaces": ["services/*", "shared_modules/", "service/"],
+  "scripts": {
+    "test": "node --import ./scripts/initScriptEnv.js scripts/test.js",
+    "setup": "node --import ./scripts/initScriptEnv.js scripts/setup.js",
+    "deploy": "node --import ./scripts/initScriptEnv.js deployment/deploy.js",
+    "generate-queries": "node --import ./scripts/initScriptEnv.js services/web/scripts/generateQueries.js",
+    "generate-jwt": "node scripts/generateJwtSecretKey.js"
+  },
+  "dependencies": {
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.2.1",
+    "globals": "^17.5.0"
+  }
+}

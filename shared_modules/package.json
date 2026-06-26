@@ -1,0 +1,7 @@
+{
+  "name": "shared_modules",
+  "version": "0.0.0",
+  "type": "module",
+  "dependencies": {
+  }
+}

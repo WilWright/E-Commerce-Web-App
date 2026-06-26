@@ -1,0 +1,9 @@
+services:
+  web:
+    restart: unless-stopped
+    env_file:
+      - ./environment/.env.prod
+      - ./environment/services/web/.env.prod
+
+  db:
+    restart: unless-stopped

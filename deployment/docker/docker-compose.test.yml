@@ -1,0 +1,37 @@
+services:
+  reverse_proxy:
+    container_name: nginx_test
+    build:
+      context: ../..
+      dockerfile: deployment/docker/services/reverse_proxy/Dockerfile.dev
+    volumes:
+      - certs:/etc/nginx/certs
+
+  web:
+    container_name: ${APP_NAME}_test
+    build:
+      context: ../..
+      dockerfile: deployment/docker/services/web/Dockerfile.dev
+    volumes:
+      - ../../shared_modules:/app/shared_modules
+      - ../../services/web:/app/services/web
+      - /app/node_modules
+    ports:
+      - 9229:9229
+    env_file:
+      - ../environment/.env.test
+      - ../environment/services/web/.env.test
+
+  db:
+    container_name: postgres_db_test
+    volumes:
+    - postgres_data_test:/var/lib/postgresql/data
+
+  auth_db:
+    container_name: postgres_auth_db_test
+    volumes:
+    - postgres_auth_data_test:/var/lib/postgresql/data
+
+volumes:
+  certs:
+  postgres_data_test:

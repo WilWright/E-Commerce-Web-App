@@ -1,0 +1,17 @@
+services:
+  reverse_proxy:
+    container_name: nginx_stag
+    build:
+      context: ../..
+      dockerfile: deployment/docker/services/reverse_proxy/Dockerfile.stag
+
+  web:
+    container_name: ${APP_NAME}_stag
+    restart: unless-stopped
+    env_file:
+      - ./environment/.env.stag
+      - ./environment/services/web/.env.stag
+
+  db:
+    container_name: postgres_stag
+    restart: unless-stopped

@@ -1,0 +1,49 @@
+services:
+  reverse_proxy:
+    container_name: nginx_dev
+    build:
+      context: ../..
+      dockerfile: deployment/docker/services/reverse_proxy/Dockerfile.dev
+    volumes:
+      - certs:/etc/nginx/certs
+
+  auth:
+    container_name: auth_dev
+    build:
+      context: ../..
+      dockerfile: deployment/docker/services/authentication/Dockerfile.dev
+    ports:
+      - 5005:5005
+    env_file:
+      - ../environment/.env.dev
+      - ../environment/services/authentication/.env.dev
+
+  auth_db:
+    container_name: postgres_auth_db_dev
+    volumes:
+    - postgres_auth_data_dev:/var/lib/postgresql/data
+
+  web:
+    container_name: ${APP_NAME}_dev
+    build:
+      context: ../..
+      dockerfile: deployment/docker/services/web/Dockerfile.dev
+    volumes:
+      - ../../shared_modules:/app/shared_modules
+      - ../../services/web:/app/services/web
+      - /app/node_modules
+    ports:
+      - 9229:9229
+    env_file:
+      - ../environment/.env.dev
+      - ../environment/services/web/.env.dev
+
+  db:
+    container_name: postgres_db_dev
+    volumes:
+    - postgres_data_dev:/var/lib/postgresql/data
+
+volumes:
+  certs:
+  postgres_data_dev:
+  postgres_auth_data_dev:
