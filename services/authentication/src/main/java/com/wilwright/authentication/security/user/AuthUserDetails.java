@@ -1,21 +1,20 @@
 package com.wilwright.authentication.security.user;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Component;
 
 import com.wilwright.authentication.model.User;
+import com.wilwright.authentication.service.UserService.Role;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-@Component
 @AllArgsConstructor
 public class AuthUserDetails implements UserDetails {
 
@@ -30,6 +29,10 @@ public class AuthUserDetails implements UserDetails {
         return user.getEmail();
     }
 
+    public Role getRole() {
+        return user.getRole();
+    }
+
     @Override
     public String getUsername() {
         return user.getEmail();
@@ -37,14 +40,13 @@ public class AuthUserDetails implements UserDetails {
 
     @Override
     public @Nullable String getPassword() {
-        return user.getPassword();
+        return user.getPasswordHash();
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return user.getRoles()
-            .stream()
-            .map(role -> new SimpleGrantedAuthority(role.getName()))
-            .collect(Collectors.toList());
+        return Collections.singletonList(
+            new SimpleGrantedAuthority(
+                user.getRole().toString()));
     }
 }

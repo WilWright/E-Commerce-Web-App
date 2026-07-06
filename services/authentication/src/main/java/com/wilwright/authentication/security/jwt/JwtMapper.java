@@ -17,7 +17,7 @@ public class JwtMapper {
 
     public String generateTokenFromUser(User user) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("roles", user.getRoles());
+        claims.put("role", user.getRole().toString());
 
         return jwtService.generateToken(user.getId().toString(), claims);
     }

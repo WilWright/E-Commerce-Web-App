@@ -11,6 +11,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.wilwright.authentication.Logger;
 import com.wilwright.authentication.security.user.AuthUserDetailsService;
 
 import jakarta.servlet.FilterChain;
@@ -33,7 +34,13 @@ public class JwtFilter extends OncePerRequestFilter {
         SecurityContext context = SecurityContextHolder.getContext();
         if (context.getAuthentication() == null) {
             String token = jwtService.parseToken(request);
+            if (token == null) {
+                Logger.debug("Security Context: No token");
+            }
+
             if (jwtService.isTokenValid(token)) {
+                Logger.debug("Security Context: Valid token");
+
                 String subject = jwtService.parseSubject(token);
                 UserDetails userDetails = userDetailsService.loadById(UUID.fromString(subject));
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
@@ -41,6 +48,8 @@ public class JwtFilter extends OncePerRequestFilter {
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 context.setAuthentication(authToken);
             }
+        } else {
+            Logger.debug("Security Context: Already set");
         }
 
         filterChain.doFilter(request, response);

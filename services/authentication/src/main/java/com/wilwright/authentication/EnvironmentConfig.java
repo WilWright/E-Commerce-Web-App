@@ -1,5 +1,6 @@
 package com.wilwright.authentication;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
@@ -18,13 +19,16 @@ public class EnvironmentConfig {
     private enum ValidatedEnvKey {
         ENV,
 
-        JWT_ACCESS_EXPIRE_TIME,
+        JWT_EXPIRE_TIME,
         JWT_ISSUER,
-        JWT_REFRESH_EXPIRE_TIME,
         JWT_SECRET_KEY,
-
+        
         LOG_LEVEL,
         LOG_COLOR_ENABLED,
+
+        RECENT_LOGIN_TIME,
+        
+        REFRESH_TOKEN_EXPIRE_TIME
     };
 
     public enum Profile {
@@ -53,16 +57,19 @@ public class EnvironmentConfig {
     public static boolean isProd;
     
     @Getter
-    private static int jwtAccessExpireTime;
+    private static int jwtExpireTime;
 
     @Getter
     private static String jwtIssuer;
     
     @Getter
-    private static int jwtRefreshExpireTime;
+    private static String jwtSecretKey;
+    
+    @Getter
+    private static int recentLoginTime;
 
     @Getter
-    private static String jwtSecretKey;
+    private static int refreshTokenExpireTime;
 
     public static void init() {
         currentEnv = validateEnvEnum(ValidatedEnvKey.ENV, Env.class, Env.DEVELOPMENT);
@@ -75,10 +82,13 @@ public class EnvironmentConfig {
         Logger.setLevel(getLogLevelFromEnvironment());
         Logger.setColorEnabled(validateEnvBoolean(ValidatedEnvKey.LOG_COLOR_ENABLED));
 
-        jwtAccessExpireTime  = validateEnvInt(ValidatedEnvKey.JWT_ACCESS_EXPIRE_TIME , 60 * 15           /* 15 minutes */);
-        jwtRefreshExpireTime = validateEnvInt(ValidatedEnvKey.JWT_REFRESH_EXPIRE_TIME, 60 * 60 * 24 * 30 /* 30 days    */);
+        jwtExpireTime  = validateEnvInt(ValidatedEnvKey.JWT_EXPIRE_TIME, (int)Duration.ofMinutes(15).getSeconds());
         jwtIssuer = validateEnvString(ValidatedEnvKey.JWT_ISSUER);
         jwtSecretKey = validateEnvString(ValidatedEnvKey.JWT_SECRET_KEY);
+        
+        refreshTokenExpireTime = validateEnvInt(ValidatedEnvKey.REFRESH_TOKEN_EXPIRE_TIME, (int)Duration.ofDays(30).getSeconds());
+        
+        recentLoginTime = validateEnvInt(ValidatedEnvKey.RECENT_LOGIN_TIME, (int)Duration.ofMinutes(15).getSeconds());
 
         Logger.info("Environment: " + currentEnv);
     }

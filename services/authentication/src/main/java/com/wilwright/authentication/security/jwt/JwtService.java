@@ -1,15 +1,20 @@
 package com.wilwright.authentication.security.jwt;
 
+import java.time.Instant;
 import java.util.Date;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import javax.crypto.SecretKey;
 
 import org.springframework.stereotype.Component;
 
 import com.wilwright.authentication.EnvironmentConfig;
+import com.wilwright.authentication.Logger;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -22,22 +27,45 @@ public class JwtService {
     private final static String BEARER_PREFIX = "Bearer ";
 
     public String generateToken(String subject, Map<String, Object> claims) {
-        Date currentDate = new Date();
-        Date expireDate = new Date(currentDate.getTime() + EnvironmentConfig.getJwtAccessExpireTime());
+                
+        Instant currentDate = Instant.now();
+        Instant expireDate = currentDate.plusSeconds(EnvironmentConfig.getJwtExpireTime());
 
-        return Jwts.builder()
+        String jwt = Jwts.builder()
             .subject(subject)
             .claims().add(claims)
             .issuer(EnvironmentConfig.getJwtIssuer())
-            .issuedAt(currentDate)
-            .expiration(expireDate)
+            .issuedAt(Date.from(currentDate))
+            .expiration(Date.from(expireDate))
             .and()
             .signWith(getKey())
             .compact();
+
+        if (EnvironmentConfig.isDev) {
+            String parsedJwt = parseClaims(jwt).entrySet()
+                .stream()
+                .map(e -> e.getKey() + ": " + e.getValue())
+                .collect(Collectors.joining("\n"));
+            
+            Logger.debug("Generate JWT", parsedJwt + "\n\n" + jwt);
+        }
+
+        return jwt;
     }
 
     public boolean isTokenValid(String token) {
-        return isTokenExpired(token) == false;
+        if (token == null) {
+            return false;
+        }
+
+        try {
+            return isTokenExpired(token) == false;
+        } catch (ExpiredJwtException e) {
+            return false;
+        } catch (JwtException e) {
+            Logger.warn("Invalid token: " + e.getMessage(), token);
+            return false;
+        }
     }
 
     private boolean isTokenExpired(String token) {
@@ -60,11 +88,11 @@ public class JwtService {
         return parseClaims(token).getSubject();
     }
 
-    private Date parseExpiration(String token) {
+    public Date parseExpiration(String token) {
         return parseClaims(token).getExpiration();
     }
 
-    private Claims parseClaims(String token) {
+    public Claims parseClaims(String token) {
         return Jwts.parser()
             .verifyWith(getKey())
             .build()

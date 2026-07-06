@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 @Entity
@@ -24,7 +25,8 @@ public class Session {
 
     private String deviceInfo;
     
-    private Instant createdAt;
+    @NotNull
+    private Instant createdAt = Instant.now();
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
