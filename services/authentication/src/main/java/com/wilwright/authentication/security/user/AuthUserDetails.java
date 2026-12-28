@@ -10,7 +10,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import com.wilwright.authentication.model.User;
-import com.wilwright.authentication.service.UserService.Role;
+import com.wilwright.authentication.model.User.Role;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

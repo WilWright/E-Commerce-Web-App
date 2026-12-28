@@ -19,10 +19,22 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
+import lombok.Getter;
 
 @Component
 @AllArgsConstructor
 public class JwtFilter extends OncePerRequestFilter {
+
+    @AllArgsConstructor
+    public enum Claim {
+        SESSION_ID         ("sid"),
+        AUTHENTICATION_TIME("auth_time"),
+        ROLE               ("role"),
+        IS_VERIFIED        ("is_verified");
+
+        @Getter
+        private final String key;
+    }
 
     private final JwtService jwtService;
     private final AuthUserDetailsService userDetailsService;
@@ -45,6 +57,7 @@ public class JwtFilter extends OncePerRequestFilter {
                 UserDetails userDetails = userDetailsService.loadById(UUID.fromString(subject));
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                     userDetails, null, userDetails.getAuthorities());
+                    
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 context.setAuthentication(authToken);
             }

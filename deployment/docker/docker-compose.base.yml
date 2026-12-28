@@ -9,6 +9,7 @@ services:
       - 80:80
       - 443:443
     networks:
+      - frontend
       - backend
     depends_on:
       auth:
@@ -21,10 +22,9 @@ services:
     build:
       context: ../..
       dockerfile: deployment/docker/services/authentication/Dockerfile.prod
-    ports:
-      - ${AUTH_PORT}:8080
     networks:
       - backend
+      - outbound
     depends_on:
       auth_db:
         condition: service_healthy
@@ -53,8 +53,6 @@ services:
     build:
       context: ../..
       dockerfile: deployment/docker/services/web/Dockerfile.prod
-    ports:
-      - ${PORT}:3000
     networks:
     - frontend
     - backend
@@ -83,7 +81,12 @@ services:
   
 networks:
   frontend:
+    driver: bridge
   backend:
+    driver: bridge
+    internal: true
+  outbound:
+    driver: bridge
 
 volumes:
   postgres_data:

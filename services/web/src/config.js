@@ -11,6 +11,7 @@ export const Env = Object.freeze({
 
 const ValidatedEnvKey = Object.freeze({
   ENV              : 'ENV',
+  JWT_SECRET_KEY   : 'JWT_SECRET_KEY',
   LOG_LEVEL        : 'LOG_LEVEL',
   LOG_COLOR_ENABLED: 'LOG_COLOR_ENABLED'
 });
@@ -19,11 +20,14 @@ const env = validateEnvVar(ValidatedEnvKey.ENV, Env, Env.DEVELOPMENT);
 
 const config = Object.freeze({
   currentEnv: env,
+
   isTest: env === Env.TEST,
   isDev : env === Env.DEVELOPMENT,
   isStag: env === Env.STAGING,
-  isProd: env === Env.PRODUCTION
-}); 
+  isProd: env === Env.PRODUCTION,
+
+  jwtSecretKey: validateEnvString(ValidatedEnvKey.JWT_SECRET_KEY)
+});
 
 export function init() {
   setLogLevel(getLogLevelFromEnv());
@@ -40,7 +44,7 @@ function getLogLevelFromEnv() {
   
   // Use environment level
   logLevel = {
-    [Env.TEST       ]: LogId.DEBUG,
+    [Env.TEST       ]: LogId.TEST,
     [Env.DEVELOPMENT]: LogId.DEBUG,
     [Env.STAGING    ]: LogId.DEBUG,
     [Env.PRODUCTION ]: LogId.INFO
@@ -82,6 +86,8 @@ function validateEnvString(envKey, defaultValue = null) {
     logInvalidEnvWarning(envKey, value, defaultValue, 'non-empty string');
     return defaultValue;
   }
+
+  return validated;
 }
 
 function validateEnvVar(envKey, obj, defaultValue) {

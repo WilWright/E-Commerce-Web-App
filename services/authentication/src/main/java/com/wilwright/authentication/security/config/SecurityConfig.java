@@ -1,7 +1,5 @@
 package com.wilwright.authentication.security.config;
 
-import java.util.Arrays;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -11,21 +9,20 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-import com.wilwright.authentication.http.Cookies;
+import com.wilwright.authentication.exception.UserNotFoundException;
+import com.wilwright.authentication.http.Headers;
 import com.wilwright.authentication.http.Routes;
-import com.wilwright.authentication.model.AuthToken;
+import com.wilwright.authentication.model.User;
+import com.wilwright.authentication.model.User.Role;
 import com.wilwright.authentication.security.AuthEntryPoint;
 import com.wilwright.authentication.security.jwt.JwtFilter;
 import com.wilwright.authentication.security.user.AuthUserDetails;
 import com.wilwright.authentication.service.AuthService;
-import com.wilwright.authentication.service.AuthTokenService;
-import com.wilwright.authentication.service.UserService.Role;
-
-import jakarta.servlet.http.Cookie;
 import lombok.AllArgsConstructor;
 
 @Configuration
@@ -38,23 +35,52 @@ public class SecurityConfig {
     private final JwtFilter jwtFilter;
 
     private final AuthService authService;
-    private final AuthTokenService authTokenService;
+
+    private final String ANY_ROUTE_MATCH = "/**";
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http.csrf(csrf -> csrf.disable())
+        int[] defaultCompatibleVersions = new int[] { 1 };
+        return http
+            .csrf(csrf -> csrf.disable())
             .exceptionHandling(e -> e.authenticationEntryPoint(authEntryPoint))
+            .logout(logout -> logout.disable())
             .authorizeHttpRequests(request -> request
                 .requestMatchers(
-                    Routes.LOGIN,
-                    Routes.REGISTER
+                    Routes.ERROR,
+                    Routes.API_DOC
                 ).permitAll()
-                .requestMatchers(Routes.Auth.ADMIN).access(isSecureRole(Role.ADMIN))
-                .requestMatchers(Routes.Auth.OWNER).access(isSecureRole(Role.OWNER))
+                .requestMatchers(getRouteVersions(Routes.USER , defaultCompatibleVersions)).authenticated()
+                .requestMatchers(getRouteVersions(Routes.ADMIN, defaultCompatibleVersions)).access(isSecureRole(Role.ADMIN))
+                .requestMatchers(getRouteVersions(Routes.OWNER, defaultCompatibleVersions)).access(isSecureRole(Role.OWNER))
+                .requestMatchers(getRouteVersions(Routes.EMPTY, defaultCompatibleVersions)).permitAll()
+                .anyRequest().authenticated()
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
             .build();
+    }
+
+    public static User getAuthenticatedUserFromContext(boolean errorIfUnauthenticated) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            if (errorIfUnauthenticated) {
+                throw new UserNotFoundException("From security context");
+            } else {
+                return null;
+            }
+        }
+
+        AuthUserDetails userDetails = (AuthUserDetails)authentication.getPrincipal();
+        return userDetails.getUser();
+    }
+
+    private String[] getRouteVersions(String route, int... versions) {
+        String[] routes = new String[versions.length];
+        for (int i = 0; i < versions.length; i++) {
+            routes[i] = Routes.V + versions[i] + route + ANY_ROUTE_MATCH;
+        }
+        return routes;
     }
 
     @SafeVarargs
@@ -91,36 +117,29 @@ public class SecurityConfig {
         };
     }
 
+    private AuthorizationManager<RequestAuthorizationContext> isVerified() {
+        return (authentication, context) -> {
+            if (isAuthenticated().authorize(authentication, context).isGranted() == false) {
+                return new AuthorizationDecision(false);
+            }
+
+            AuthUserDetails userDetails = (AuthUserDetails)authentication.get().getPrincipal();
+            boolean isVerified = userDetails.getUser().isVerified();
+            return new AuthorizationDecision(isVerified);
+        };
+    }
+
     private AuthorizationManager<RequestAuthorizationContext> enforceRecentAuthentication() {
         return (authentication, context) -> {
-            Cookie[] cookies = context.getRequest().getCookies();
-            if (cookies == null) {
-                return new AuthorizationDecision(false);
-            }
-
-            String refreshToken = Arrays.stream(cookies)
-                .filter(cookie -> cookie.getName().equals(Cookies.REFRESH_TOKEN))
-                .map(cookie -> cookie.getValue())
-                .findFirst()
-                .orElse(null);
-
-            if (refreshToken == null) {
-                return new AuthorizationDecision(false);
-            }
-
-            AuthToken authToken = authTokenService.findAuthTokenByToken(refreshToken);
-            boolean isRecentAuthentication = authService.isRecentAuthentication(authToken);
-            if (isRecentAuthentication == false) {
-                authTokenService.revokeAllBySessionId(authToken.getSession().getId());
-            }
-
-            return new AuthorizationDecision(isRecentAuthentication);
+            authService.HandleDefaultRecentAuthentication(context.getRequest().getHeader(Headers.AUTHORIZATION));
+            return new AuthorizationDecision(true);
         };
     }
 
     private AuthorizationManager<RequestAuthorizationContext> isSecureRole(Role role) {
         return satisfyAll(
             hasRole(role),
+            isVerified(),
             enforceRecentAuthentication()
         );
     }

@@ -3,6 +3,7 @@ import { validateBool } from 'shared_modules/utils/validator.js';
 import util from 'util';
 
 export const LogId = Object.freeze({
+  TEST : 'test',
   DEBUG: 'debug',
   INFO : 'info',
   WARN : 'warn',
@@ -16,7 +17,8 @@ const LogColor = Object.freeze({
   GREEN : getColorCode(32),
   YELLOW: getColorCode(33),
   BLUE  : getColorCode(34),
-  PURPLE: getColorCode(35)
+  PURPLE: getColorCode(35),
+  CYAN  : getColorCode(36)
 });
 
 function colorText(text, colorCode) {
@@ -27,25 +29,29 @@ function colorText(text, colorCode) {
 }
 
 const LogLevel = Object.freeze({
-  DEBUG: Object.freeze({ id: LogId.DEBUG, order: 0, color: LogColor.GREEN , prefix: '###' }),
-  INFO : Object.freeze({ id: LogId.INFO , order: 1, color: LogColor.BLUE  , prefix: '*' }),
-  WARN : Object.freeze({ id: LogId.WARN , order: 2, color: LogColor.YELLOW, prefix: '!Warning!' }),
-  ERROR: Object.freeze({ id: LogId.ERROR, order: 3, color: LogColor.RED })
+  TEST : Object.freeze({ id: LogId.TEST , order: 0, color: LogColor.CYAN  , prefix: '[TEST]' }),
+  DEBUG: Object.freeze({ id: LogId.DEBUG, order: 1, color: LogColor.GREEN , prefix: '###' }),
+  INFO : Object.freeze({ id: LogId.INFO , order: 2, color: LogColor.BLUE  , prefix: '*' }),
+  WARN : Object.freeze({ id: LogId.WARN , order: 3, color: LogColor.YELLOW, prefix: '!Warning!' }),
+  ERROR: Object.freeze({ id: LogId.ERROR, order: 4, color: LogColor.RED })
 });
 
 let config = {
-  level: LogLevel.DEBUG,
+  level: LogLevel.TEST,
   colorEnabled: false
 };
 
 export function setLevel(id = LogId.DEBUG) {
   const logLevel = Object.values(LogLevel).find(ll => ll.id === id);
+  
   if (!logLevel) {
-    logger.error(`Invalid Log ID: ${id}`);
+    logger.error(`Invalid Log ID: ${id}, must match [${Object.values(LogId)}]`);
     return;
   }
 
-  config.level = logLevel;
+  config.level = logLevel
+
+  logger.info(`Log Level: ${id}`);
 }
 
 export function setColorEnabled(enabled = false) {
@@ -60,6 +66,10 @@ export function setColorEnabled(enabled = false) {
 
 function log(level, message, data, trace = false) {
   if (level.order < config.level.order) {
+    if (level === LogLevel.TEST) {
+      logger.error('Test logs should only be used temporarily, make sure to clean them up.');
+    }
+
     return;
   }
 
@@ -106,7 +116,8 @@ function log(level, message, data, trace = false) {
   console.log(fullLog);
 }
 
-export const logger = {
+const logger = {
+  test : (message, data, trace) => log(LogLevel.TEST , message, data, trace),
   debug: (message, data, trace) => log(LogLevel.DEBUG, message, data, trace),
   info : (message, data, trace) => log(LogLevel.INFO , message, data, trace),
   warn : (message, data, trace) => log(LogLevel.WARN , message, data, trace),

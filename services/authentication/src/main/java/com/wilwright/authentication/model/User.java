@@ -4,9 +4,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import com.wilwright.authentication.service.UserService.Role;
-
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -23,6 +20,12 @@ import lombok.Data;
 @Data
 public class User {
 
+    public enum Role {
+        USER,
+        ADMIN,
+        OWNER
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -31,8 +34,15 @@ public class User {
     
     private String passwordHash;
 
+    private String verificationCodeHash;
+    
+    private String verificationTokenHash;
+
+    private Instant verificationTokenExpiresAt;
+
+    private boolean isVerified;
+
     @Enumerated(EnumType.STRING)
-    @Column(name = "role")
     private Role role;
 
     @NotNull

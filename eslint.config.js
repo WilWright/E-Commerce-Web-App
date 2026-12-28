@@ -12,7 +12,8 @@ export default defineConfig([
       'comma-dangle': ['error', 'never'],
       eqeqeq: ['error', 'always'],
       indent: ['error', 2],
-      'no-unused-vars': 'warn',
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+      'preserve-caught-error': false,
       quotes: ['error', 'single'],
       semi: ['error', 'always']
     }

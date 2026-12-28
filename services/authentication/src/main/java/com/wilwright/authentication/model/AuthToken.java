@@ -3,7 +3,6 @@ package com.wilwright.authentication.model;
 import java.time.Instant;
 import java.util.UUID;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -28,13 +27,21 @@ public class AuthToken {
         REVOKED
     }
 
+    public enum RevocationReason {
+        LOGOUT,
+        REQUIRED_RECENT_AUTHENTICATION,
+        PASSWORD_CHANGED
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status")
     private Status status;
+
+    @Enumerated(EnumType.STRING)
+    private RevocationReason revocationReason;
 
     @NotNull
     private String tokenHash;

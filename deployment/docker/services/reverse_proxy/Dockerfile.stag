@@ -1,3 +1,6 @@
 FROM nginx:latest
 
 COPY services/reverse_proxy/nginx.stag.conf etc/nginx/nginx.conf
+COPY services/reverse_proxy/configs etc/nginx/configs
+
+COPY certs/ certs/

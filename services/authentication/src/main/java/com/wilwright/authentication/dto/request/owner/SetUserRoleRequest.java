@@ -2,7 +2,7 @@ package com.wilwright.authentication.dto.request.owner;
 
 import java.util.UUID;
 
-import com.wilwright.authentication.service.UserService.Role;
+import com.wilwright.authentication.model.User.Role;
 
 import jakarta.validation.constraints.NotBlank;
 

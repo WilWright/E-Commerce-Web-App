@@ -17,7 +17,12 @@ public class EnvironmentConfig {
     }
 
     private enum ValidatedEnvKey {
+        EMAIL_LINK_ROUTE,
+        EMAIL_SERVICE_ADDRESS,
+
         ENV,
+
+        HASHING_SECRET_KEY,
 
         JWT_EXPIRE_TIME,
         JWT_ISSUER,
@@ -28,7 +33,11 @@ public class EnvironmentConfig {
 
         RECENT_LOGIN_TIME,
         
-        REFRESH_TOKEN_EXPIRE_TIME
+        REFRESH_TOKEN_EXPIRE_TIME,
+
+        REGISTER_OWNER_SECRET_KEY,
+        
+        USER_VERIFICATION_TOKEN_EXPIRE_TIME
     };
 
     public enum Profile {
@@ -55,6 +64,9 @@ public class EnvironmentConfig {
 
     @Getter
     public static boolean isProd;
+
+    @Getter
+    private static String hashingSecretKey;
     
     @Getter
     private static int jwtExpireTime;
@@ -71,6 +83,18 @@ public class EnvironmentConfig {
     @Getter
     private static int refreshTokenExpireTime;
 
+    @Getter
+    private static int userVerificationTokenExpireTime;
+
+    @Getter
+    private static String registerOwnerSecretKey;
+
+    @Getter
+    private static String emailLinkRoute;
+
+    @Getter
+    private static String emailServiceAddress;
+
     public static void init() {
         currentEnv = validateEnvEnum(ValidatedEnvKey.ENV, Env.class, Env.DEVELOPMENT);
 
@@ -82,13 +106,26 @@ public class EnvironmentConfig {
         Logger.setLevel(getLogLevelFromEnvironment());
         Logger.setColorEnabled(validateEnvBoolean(ValidatedEnvKey.LOG_COLOR_ENABLED));
 
-        jwtExpireTime  = validateEnvInt(ValidatedEnvKey.JWT_EXPIRE_TIME, (int)Duration.ofMinutes(15).getSeconds());
+        hashingSecretKey = validateEnvString(ValidatedEnvKey.HASHING_SECRET_KEY);
+
+        jwtExpireTime = validateEnvInt(ValidatedEnvKey.JWT_EXPIRE_TIME,
+            (int)Duration.ofMinutes(15).getSeconds());
         jwtIssuer = validateEnvString(ValidatedEnvKey.JWT_ISSUER);
         jwtSecretKey = validateEnvString(ValidatedEnvKey.JWT_SECRET_KEY);
         
-        refreshTokenExpireTime = validateEnvInt(ValidatedEnvKey.REFRESH_TOKEN_EXPIRE_TIME, (int)Duration.ofDays(30).getSeconds());
+        refreshTokenExpireTime = validateEnvInt(ValidatedEnvKey.REFRESH_TOKEN_EXPIRE_TIME,
+            (int)Duration.ofDays(30).getSeconds());
+
+        userVerificationTokenExpireTime = validateEnvInt(ValidatedEnvKey.USER_VERIFICATION_TOKEN_EXPIRE_TIME,
+            (int)Duration.ofMinutes(10).getSeconds());
         
-        recentLoginTime = validateEnvInt(ValidatedEnvKey.RECENT_LOGIN_TIME, (int)Duration.ofMinutes(15).getSeconds());
+        recentLoginTime = validateEnvInt(ValidatedEnvKey.RECENT_LOGIN_TIME,
+            (int)Duration.ofMinutes(15).getSeconds());
+
+        registerOwnerSecretKey = validateEnvString(ValidatedEnvKey.REGISTER_OWNER_SECRET_KEY);
+
+        emailLinkRoute = getEnvValue(ValidatedEnvKey.EMAIL_LINK_ROUTE);
+        emailServiceAddress = validateEnvString(ValidatedEnvKey.EMAIL_SERVICE_ADDRESS);
 
         Logger.info("Environment: " + currentEnv);
     }
@@ -100,7 +137,7 @@ public class EnvironmentConfig {
         }
         
         logLevel = switch (currentEnv) {
-            case TEST        -> LogLevel.DEBUG;
+            case TEST        -> LogLevel.TEST;
             case DEVELOPMENT -> LogLevel.DEBUG;
             case STAGING     -> LogLevel.DEBUG;
             case PRODUCTION  -> LogLevel.INFO;

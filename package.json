@@ -13,7 +13,7 @@
     "setup": "node --import ./scripts/initScriptEnv.js scripts/setup.js",
     "deploy": "node --import ./scripts/initScriptEnv.js deployment/deploy.js",
     "generate-queries": "node --import ./scripts/initScriptEnv.js services/web/scripts/generateQueries.js",
-    "generate-jwt": "node scripts/generateJwtSecretKey.js"
+    "generate-key": "node scripts/generateSecretKey.js"
   },
   "dependencies": {
   },

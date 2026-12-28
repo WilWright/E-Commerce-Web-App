@@ -3,6 +3,7 @@ package com.wilwright.authentication.security.jwt;
 import java.time.Instant;
 import java.util.Date;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import javax.crypto.SecretKey;
@@ -32,6 +33,7 @@ public class JwtService {
         Instant expireDate = currentDate.plusSeconds(EnvironmentConfig.getJwtExpireTime());
 
         String jwt = Jwts.builder()
+            .id(UUID.randomUUID().toString())
             .subject(subject)
             .claims().add(claims)
             .issuer(EnvironmentConfig.getJwtIssuer())
@@ -85,10 +87,18 @@ public class JwtService {
     }
 
     public String parseSubject(String token) {
+        if (token == null) {
+            return null;
+        }
+
         return parseClaims(token).getSubject();
     }
 
     public Date parseExpiration(String token) {
+        if (token == null) {
+            return null;
+        }
+
         return parseClaims(token).getExpiration();
     }
 

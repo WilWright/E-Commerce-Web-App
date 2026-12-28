@@ -15,6 +15,7 @@ public class Logger {
 
     @AllArgsConstructor
     public enum LogLevel {
+        TEST (LogColor.CYAN  , "[TEST]"),
         DEBUG(LogColor.GREEN , "###"),
         INFO (LogColor.BLUE  , "*"),
         WARN (LogColor.YELLOW, "!Warning!"),
@@ -31,7 +32,8 @@ public class Logger {
         GREEN (32),
         YELLOW(33),
         BLUE  (34),
-        PURPLE(35);
+        PURPLE(35),
+        CYAN  (36);
 
         private final String colorCode;
 
@@ -57,10 +59,21 @@ public class Logger {
 
     public static void setLevel(LogLevel level) {
         Logger.level = level;
+        Logger.info("Log Level: " + level);
     }
 
     public static void setColorEnabled(boolean enabled) {
         Logger.colorEnabled = enabled;
+    }
+
+    public static void test(String message) {
+        test(message, null, false);
+    }
+    public static void test(String message, Object data) {
+        test(message, data, false);
+    }
+    public static void test(String message, Object data, boolean trace) {
+        log(LogLevel.TEST, message, data, trace);
     }
 
     public static void debug(String message) {
@@ -105,6 +118,10 @@ public class Logger {
 
     private static void log(LogLevel level, String message, Object data, boolean trace) {
         if (level.ordinal() < Logger.level.ordinal()) {
+            if (level == LogLevel.TEST) {
+                error("Test logs should only be temporarily used in test environment, make sure to clean them up.");
+            }
+
             return;
         }
 
